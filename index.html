@@ -152,9 +152,54 @@ html, body { background-color: #0a0d12 !important; color: #e8ecf4 !important; }
 .card, .kpi-card, .modal, .orc-card, .parcela-card, .mei-receita-card,
 .cfg-section, header, .health-bar-wrap, .tabs { background-color: #111520 !important; }
 input, select { background-color: #171d2e !important; color: #e8ecf4 !important; border-color: #1e2840 !important; }
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;background:#0a0d12;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.login-box{background:#111520;border:1px solid #1e2840;border-radius:20px;padding:40px 32px;width:90%;max-width:360px;text-align:center}
+.login-logo{font-size:32px;font-weight:800;letter-spacing:-1px;margin-bottom:6px}
+.login-logo span{color:#00c896}
+.login-sub{font-size:13px;color:#6b7799;margin-bottom:32px}
+.pin-dots{display:flex;justify-content:center;gap:14px;margin-bottom:28px}
+.pin-dot{width:16px;height:16px;border-radius:50%;background:#1e2840;border:2px solid #3d4a66;transition:all 0.2s}
+.pin-dot.filled{background:#00c896;border-color:#00c896;box-shadow:0 0 10px rgba(0,200,150,0.4)}
+.pin-dot.error{background:#ff6b6b;border-color:#ff6b6b}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:240px;margin:0 auto}
+.pin-btn{background:#171d2e;border:1px solid #1e2840;border-radius:12px;padding:16px;font-size:20px;font-weight:700;color:#e8ecf4;cursor:pointer;transition:all 0.15s;font-family:'Inter',sans-serif}
+.pin-btn:hover{background:#1e2840;border-color:#00c896;color:#00c896}
+.pin-btn:active{transform:scale(0.94)}
+.pin-error{color:#ff6b6b;font-size:13px;margin-top:12px;height:20px;font-weight:600}
 </style>
 </head>
 <body>
+
+
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">Fin<span>AI</span></div>
+    <div class="login-sub">Digite seu PIN para acessar</div>
+    <div class="pin-dots">
+      <div class="pin-dot" id="dot0"></div>
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-btn" onclick="pinPress('1')">1</button>
+      <button class="pin-btn" onclick="pinPress('2')">2</button>
+      <button class="pin-btn" onclick="pinPress('3')">3</button>
+      <button class="pin-btn" onclick="pinPress('4')">4</button>
+      <button class="pin-btn" onclick="pinPress('5')">5</button>
+      <button class="pin-btn" onclick="pinPress('6')">6</button>
+      <button class="pin-btn" onclick="pinPress('7')">7</button>
+      <button class="pin-btn" onclick="pinPress('8')">8</button>
+      <button class="pin-btn" onclick="pinPress('9')">9</button>
+      <button class="pin-btn" onclick="pinClear()" style="font-size:14px;color:#6b7799">⌫</button>
+      <button class="pin-btn" onclick="pinPress('0')">0</button>
+      <button class="pin-btn" onclick="pinClear()" style="font-size:12px;color:#6b7799">CLR</button>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+  </div>
+</div>
 
 <header>
   <div class="logo">Fin<span>AI</span></div>
@@ -1247,6 +1292,51 @@ function renderAll(){updatePeriodBadge();updateHealth();renderDashboard();render
   const el=document.getElementById(id);
   if(el)el.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
 });
+
+
+// ── PIN LOGIN ──
+var PIN_HASH = '2112';
+var pinEntry = '';
+
+function pinPress(d){
+  if(pinEntry.length>=4) return;
+  pinEntry+=d;
+  updateDots();
+  if(pinEntry.length===4) setTimeout(checkPin,150);
+}
+
+function pinClear(){
+  pinEntry=pinEntry.slice(0,-1);
+  updateDots();
+  document.getElementById('pinError').textContent='';
+}
+
+function updateDots(){
+  for(var i=0;i<4;i++){
+    var dot=document.getElementById('dot'+i);
+    dot.classList.toggle('filled', i<pinEntry.length);
+    dot.classList.remove('error');
+  }
+}
+
+function checkPin(){
+  if(pinEntry===PIN_HASH){
+    var screen=document.getElementById('loginScreen');
+    screen.style.opacity='0';
+    screen.style.transition='opacity 0.3s';
+    setTimeout(function(){screen.style.display='none';},300);
+    sessionStorage.setItem('finai_auth','1');
+  } else {
+    for(var i=0;i<4;i++) document.getElementById('dot'+i).classList.add('error');
+    document.getElementById('pinError').textContent='PIN incorreto. Tente novamente.';
+    setTimeout(function(){pinEntry='';updateDots();document.getElementById('pinError').textContent='';},1000);
+  }
+}
+
+// Checar se já autenticou nessa sessão
+if(sessionStorage.getItem('finai_auth')==='1'){
+  document.getElementById('loginScreen').style.display='none';
+}
 
 // INIT
 renderAll();
